@@ -1092,6 +1092,8 @@
     .mock-timer.ok { color: var(--text-muted); }
     .w-sign { display: block; width: 118px; height: 118px; margin: 2px 0 8px; background: #fff; border-radius: 12px; padding: 8px; box-sizing: border-box; }
     .w-sign svg { width: 100%; height: 100%; display: block; }
+    .flash-sign { display: block; width: 168px; height: 168px; margin: 8px auto 4px; background: #fff; border-radius: 14px; padding: 10px; box-sizing: border-box; }
+    .flash-sign svg { width: 100%; height: 100%; display: block; }
     .mock-cat-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
     .mock-cat-table td, .mock-cat-table th { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: left; }
     /* 標識帳（3.3.0） */
@@ -9293,9 +9295,10 @@ const EXTRA_QUESTIONS = {
   // どの端末・URLからでもサインインして続きから遊ぶためのものです。端末内の保存は
   // オフライン時の予備で、localStorage は URL（オリジン）ごとに分かれるため、
   // サインインは端末内だけでなくクラウド（sync コレクション）も確認します。
-  const APP_VERSION = "3.4.0";
+  const APP_VERSION = "3.5.0";
   // アップデート履歴（設定画面に表示。新しいものが上）
   const UPDATE_HISTORY = [
+    { date: "2026-12-02", version: "3.5.0", title: "標識帳が使いやすくなりました", body: "標識帳に検索などの便利な機能を追加しました。" },
     { date: "2026-12-02", version: "3.4.0", title: "標識帳に自動車の標識を追加", body: "標識帳に、自動車の試験でも出る標識と案内標識を追加しました。全83種になりました。" },
     { date: "2026-12-02", version: "3.3.2", title: "イラスト問題の注意書きを見やすく", body: "イラスト問題の画像についての注意書きを、目立つ表示に変更しました。" },
     { date: "2026-12-02", version: "3.3.1", title: "イラスト問題に注意書きを追加", body: "イラスト問題の画像についての注意書きを追加しました。" },
@@ -12302,8 +12305,25 @@ const EXTRA_QUESTIONS = {
 
   // ===== 標識帳（原付専用の独立画面・3.3.0） =====
   let signFieldFilter = "すべて";
+  let signSearch = "";
+  let signNameHidden = false;
   function signFiltered() {
-    return SIGN_TERMS.map((t, i) => ({ t, i })).filter(e => signFieldFilter === "すべて" || e.t.field === signFieldFilter);
+    const q = signSearch.trim();
+    return SIGN_TERMS.map((t, i) => ({ t, i })).filter(e =>
+      (signFieldFilter === "すべて" || e.t.field === signFieldFilter) &&
+      (!q || e.t.term.includes(q) || e.t.reading.includes(q)));
+  }
+  function signGridHtml() {
+    const list = signFiltered();
+    if (list.length === 0) return `<div style="color:var(--text-muted); font-size:13.5px; padding:8px 0;">「${signSearch}」に合う標識がありません。</div>`;
+    return `<div class="sign-grid">` + list.map(e => `
+            <button class="sign-card" data-sign-idx="${e.i}">
+              <span class="sign-thumb">${e.t.img}</span>
+              <span class="sign-name">${e.t.term}</span>
+            </button>`).join("") + `</div>`;
+  }
+  function bindSignCards(main) {
+    main.querySelectorAll("[data-sign-idx]").forEach(b => b.addEventListener("click", () => renderSignDetail(Number(b.getAttribute("data-sign-idx")))));
   }
   function renderSignList() {
     setChromeVisible(true);
@@ -12311,7 +12331,6 @@ const EXTRA_QUESTIONS = {
     updateHUD();
     const main = document.getElementById("appMain");
     const fields = ["すべて", "規制標識", "指示標識", "警戒標識", "案内標識"];
-    const list = signFiltered();
     main.innerHTML = `
       <div class="sub-screen">
         <div class="sub-head">
@@ -12320,23 +12339,23 @@ const EXTRA_QUESTIONS = {
         </div>
         ${quizResumeHtml()}
         <div style="font-size:13px; color:var(--text-muted); line-height:1.6; margin-bottom:10px;">道路標識は全${SIGN_TERMS.length}種。タップすると大きく表示されます。標識の見分けは本番でも最頻出の分野です。</div>
+        <input id="signSearchInput" type="text" placeholder="🔍 標識の名前・読みで検索" value="${signSearch}" style="width:100%; box-sizing:border-box; padding:11px 12px; border:2px solid var(--border, #d7dee8); border-radius:12px; font-size:14.5px; margin-bottom:12px; background:var(--card, #fff); color:var(--text, #1f2937);">
         <div class="chip-row" style="margin-bottom:12px;">
           ${fields.map(f => `<button class="chip ${signFieldFilter === f ? "active" : ""}" data-sign-field="${f}">${f}</button>`).join("")}
         </div>
         <button id="signFlashBtn" class="btn-3d btn-blue" style="width:100%; margin-bottom:14px;">🃏 フラッシュカードで覚える</button>
-        <div class="sign-grid">
-          ${list.map(e => `
-            <button class="sign-card" data-sign-idx="${e.i}">
-              <span class="sign-thumb">${e.t.img}</span>
-              <span class="sign-name">${e.t.term}</span>
-            </button>`).join("")}
-        </div>
+        <div id="signGridWrap">${signGridHtml()}</div>
       </div>
     `;
     document.getElementById("signBackBtn").addEventListener("click", () => renderMain());
     bindQuizResume();
     main.querySelectorAll("[data-sign-field]").forEach(b => b.addEventListener("click", () => { signFieldFilter = b.getAttribute("data-sign-field"); renderSignList(); }));
-    main.querySelectorAll("[data-sign-idx]").forEach(b => b.addEventListener("click", () => renderSignDetail(Number(b.getAttribute("data-sign-idx")))));
+    bindSignCards(main);
+    document.getElementById("signSearchInput").addEventListener("input", e => {
+      signSearch = e.target.value;
+      document.getElementById("signGridWrap").innerHTML = signGridHtml();
+      bindSignCards(main);
+    });
     document.getElementById("signFlashBtn").addEventListener("click", () => renderFlashcards());
     renderMath(main);
   }
@@ -12358,9 +12377,12 @@ const EXTRA_QUESTIONS = {
         <div class="quiz-screen" id="signDetailBody" style="text-align:center;">
           <span class="sign-big">${t.img}</span>
           <div style="margin-top:10px;"><span class="field-tag">${t.field}</span></div>
-          <h2 style="margin:8px 0 2px; font-size:22px;">${t.term}</h2>
-          <div style="font-size:13px; color:var(--text-muted); font-weight:700;">${t.reading}</div>
-          <p style="text-align:left; font-size:15px; line-height:1.85; margin:14px 0 4px;">${t.def}</p>
+          <h2 style="margin:8px 0 2px; font-size:22px;">${signNameHidden ? "？？？" : t.term}</h2>
+          <div style="font-size:13px; color:var(--text-muted); font-weight:700;">${signNameHidden ? "名前を思い出してみよう" : t.reading}</div>
+          ${signNameHidden
+            ? `<p style="text-align:center; font-size:14px; color:var(--text-muted); line-height:1.8; margin:14px 0 4px;">意味も隠しています。<br>分かったら「答えを見る」をタップ。</p>`
+            : `<p style="text-align:left; font-size:15px; line-height:1.85; margin:14px 0 4px;">${t.def}</p>`}
+          <button id="signHideBtn" class="btn-3d ${signNameHidden ? "btn-green" : "btn-ghost"}" style="width:100%; margin-top:12px;">${signNameHidden ? "答えを見る" : "🙈 名前を隠してテスト"}</button>
         </div>
         <div style="display:flex; gap:10px; margin-top:16px;">
           <button id="signPrev" class="btn-3d btn-blue" style="flex:1;" ${prev === null ? "disabled" : ""}>← 前の標識</button>
@@ -12368,7 +12390,8 @@ const EXTRA_QUESTIONS = {
         </div>
       </div>
     `;
-    document.getElementById("signDetailBack").addEventListener("click", () => renderSignList());
+    document.getElementById("signDetailBack").addEventListener("click", () => { signNameHidden = false; renderSignList(); });
+    document.getElementById("signHideBtn").addEventListener("click", () => { signNameHidden = !signNameHidden; renderSignDetail(idx); });
     bindQuizResume();
     if (prev !== null) document.getElementById("signPrev").addEventListener("click", () => renderSignDetail(prev));
     if (next !== null) document.getElementById("signNext").addEventListener("click", () => renderSignDetail(next));
@@ -12694,12 +12717,12 @@ const EXTRA_QUESTIONS = {
           <div class="flash-card ${flashFlipped ? "flipped" : ""}" id="flashCard">
             <div class="flash-face front">
               <span class="field-tag" style="margin:0;">${t.field}</span>
-              <div class="flash-term">${t.term}</div>
-              <div class="flash-reading">${t.reading}</div>
-              <div class="flash-hint">タップで意味を見る</div>
+              ${t.img
+                ? `<span class="flash-sign">${t.img}</span><div class="flash-hint">この標識の名前と意味は？</div>`
+                : `<div class="flash-term">${t.term}</div><div class="flash-reading">${t.reading}</div><div class="flash-hint">タップで意味を見る</div>`}
             </div>
             <div class="flash-face back">
-              ${t.img ? `<span class="w-sign" style="margin:0 auto 8px;">${t.img}</span>` : ""}
+              ${t.img ? `<div class="flash-term" style="font-size:21px;">${t.term}</div><div class="flash-reading">${t.reading}</div>` : ""}
               <div class="flash-def">${t.def}</div>
               ${t.formula ? `<div class="flash-formula">${t.formula}</div>` : ""}
             </div>
