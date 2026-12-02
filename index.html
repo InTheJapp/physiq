@@ -12355,7 +12355,7 @@ const EXTRA_QUESTIONS = {
           <h2>🛵 標識帳</h2>
         </div>
         ${quizResumeHtml()}
-        <div class="quiz-screen" style="text-align:center;">
+        <div class="quiz-screen" id="signDetailBody" style="text-align:center;">
           <span class="sign-big">${t.img}</span>
           <div style="margin-top:10px;"><span class="field-tag">${t.field}</span></div>
           <h2 style="margin:8px 0 2px; font-size:22px;">${t.term}</h2>
@@ -12372,6 +12372,18 @@ const EXTRA_QUESTIONS = {
     bindQuizResume();
     if (prev !== null) document.getElementById("signPrev").addEventListener("click", () => renderSignDetail(prev));
     if (next !== null) document.getElementById("signNext").addEventListener("click", () => renderSignDetail(next));
+    const detailBody = document.getElementById("signDetailBody");
+    let swipeX = null, swipeY = null;
+    detailBody.addEventListener("touchstart", e => { const t0 = e.changedTouches[0]; swipeX = t0.clientX; swipeY = t0.clientY; }, { passive: true });
+    detailBody.addEventListener("touchend", e => {
+      if (swipeX === null) return;
+      const t0 = e.changedTouches[0];
+      const dx = t0.clientX - swipeX, dy = t0.clientY - swipeY;
+      swipeX = null;
+      if (Math.abs(dx) < 50 || Math.abs(dx) <= Math.abs(dy)) return;
+      if (dx < 0 && next !== null) renderSignDetail(next);
+      if (dx > 0 && prev !== null) renderSignDetail(prev);
+    }, { passive: true });
     renderMath(main);
   }
 
