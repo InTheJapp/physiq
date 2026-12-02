@@ -477,6 +477,8 @@
       background: var(--blue-soft); border: 1.5px solid var(--accent-ring); border-radius: var(--radius-m);
       padding: 14px 16px; text-align: center; font-size: 18px; margin: 10px 0;
     }
+    .intro-notice { margin-top:12px; padding:10px 12px; border:2px solid #f59e0b; background:rgba(245,158,11,.14); border-radius:12px; font-size:13px; font-weight:700; line-height:1.6; }
+    .illust-ai-note { margin-top:6px; text-align:center; font-size:11.5px; font-weight:700; color:#b45309; }
     .example-box {
       background: #fff7ed; border: 1.5px solid #fed7aa; border-radius: var(--radius-m);
       padding: 14px 16px; margin: 10px 0; font-size: 14.5px; line-height: 1.7;
@@ -5153,7 +5155,8 @@
           { word: "危険予測", what: "「来ないだろう」ではなく「来るかもしれない」と考えること。だろう運転は×、かもしれない運転は○になりやすいのがイラスト問題の型です。" },
           { word: "死角", what: "駐車車両の陰、対向車の陰、バスの陰など、運転者から見えない場所。飛び出しが隠れている前提で判断します。" }
         ],
-        points: ["3つの文すべてに○×で答える（全部正解でクリア）", "駐車車両・対向車・バスの陰＝死角に注意", "子どものボール遊びや、ドアが開きそうな駐車車両も危険の予兆", "※この問題の画像は、生成AI（Gemini）を使用して作成しています。実際の道路の写真ではありません"],
+        points: ["3つの文すべてに○×で答える（全部正解でクリア）", "駐車車両・対向車・バスの陰＝死角に注意", "子どものボール遊びや、ドアが開きそうな駐車車両も危険の予兆"],
+        notice: "※この問題の画像は、生成AI（Gemini等）を使用して作成しています。実際の道路の写真ではありません。",
         formula: ""
       },
       questions: [
@@ -8377,6 +8380,7 @@ const EXTRA_QUESTIONS = {
           <div style="font-size:13.5px; font-weight:800; color:var(--blue-dark); margin-bottom:10px;">🆕 このステージの新しいワード：${intro.concept}</div>
           <div class="lesson-body">
             <p style="margin:0;">${intro.what}</p>
+            ${intro.notice ? `<div class="intro-notice">⚠️ ${intro.notice}</div>` : ""}
             <h3>📖 キーワード解説</h3>
             ${intro.terms.map(t => {
               const inGlossary = curTerms().some(x => x.term === t.word);
@@ -8638,7 +8642,7 @@ const EXTRA_QUESTIONS = {
 
         ${qType === "multi" ? `<div class="q-type-badge">☑️ 複数選択（当てはまるものをすべて選ぶ）</div>` : qType === "text" ? `<div class="q-type-badge">✏️ 記述式（答えを入力する）</div>` : qType === "tf" ? `<div class="q-type-badge">⭕❌ ○×問題（正しければ○、間違っていれば×）</div>` : qType === "illust" ? `<div class="q-type-badge">🖼️ イラスト問題（3つの文すべてに答えてね・全部正解でクリア）</div>` : ""}${q.hot ? `<span class="hot-badge">頻出</span>` : ""}
 
-        ${qType === "illust" ? `<div style="font-size:12.5px; font-weight:800; color:var(--text-muted); margin-bottom:6px;">場面：${q.scene || ""}</div><img class="illust-img" src="${ILLUST_IMGS[q.img] || ""}" alt="イラスト問題の場面"><div class="q-text" style="margin-top:10px;">この場面について、次の3つの文の正誤を答えてください。</div>` : `<div class="q-text">${q.q}</div>`}
+        ${qType === "illust" ? `<div style="font-size:12.5px; font-weight:800; color:var(--text-muted); margin-bottom:6px;">場面：${q.scene || ""}</div><img class="illust-img" src="${ILLUST_IMGS[q.img] || ""}" alt="イラスト問題の場面"><div class="illust-ai-note">※この画像は生成AI（Gemini等）で作成したイメージです</div><div class="q-text" style="margin-top:10px;">この場面について、次の3つの文の正誤を答えてください。</div>` : `<div class="q-text">${q.q}</div>`}
 
         ${!session.answered && qType === "single" ? `
         <div class="hint-bar">
@@ -9253,9 +9257,10 @@ const EXTRA_QUESTIONS = {
   // どの端末・URLからでもサインインして続きから遊ぶためのものです。端末内の保存は
   // オフライン時の予備で、localStorage は URL（オリジン）ごとに分かれるため、
   // サインインは端末内だけでなくクラウド（sync コレクション）も確認します。
-  const APP_VERSION = "3.3.1";
+  const APP_VERSION = "3.3.2";
   // アップデート履歴（設定画面に表示。新しいものが上）
   const UPDATE_HISTORY = [
+    { date: "2026-12-02", version: "3.3.2", title: "イラスト問題の注意書きを見やすく", body: "イラスト問題の画像についての注意書きを、目立つ表示に変更しました。" },
     { date: "2026-12-02", version: "3.3.1", title: "イラスト問題に注意書きを追加", body: "イラスト問題の画像についての注意書きを追加しました。" },
     { date: "2026-12-02", version: "3.3.0", title: "標識帳ができました", body: "原付免許に標識だけの専用ページができました。学習タブから開いてみてください。" },
     { date: "2026-12-02", version: "3.2.0", title: "教科書が増えました", body: "新しい科目に教科書が追加されました。学習タブから読んでみてください。" },
